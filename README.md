@@ -6,6 +6,11 @@ A [DeepSeek Harness](https://github.com/deepseek-ai) (DSH) plugin that lets you
 你预设一段文字，随便发一条消息，助手就用你写的内容作为回复——它是一条真正的
 assistant 消息，样式、操作栏、历史记录和模型认知都和正常回复没有任何区别。
 
+> **Fork note.** This copy is maintained by ZJ929-max from upstream
+> [`xcm1145/dsh-ai-voice`](https://github.com/xcm1145/dsh-ai-voice). Starting with
+> 1.1.0 the entry is no longer a permanent button in the composer tool row; it
+> lives in the composer's native **+** command menu.
+
 ## Why it is built this way
 
 The reply is not injected into the log and it is not painted as a fake bubble.
@@ -35,9 +40,9 @@ Or in the Web UI: **Plugins** → **Add plugin** → the repository spec.
 
 ## Use
 
-1. In the composer tool row, click **以 AI 口吻发言** / **Speak as the assistant**.
+1. Open the composer's **+** menu and choose **以 AI 口吻发言** / **Speak as the assistant**.
 2. Type the reply the assistant should give, then **预设** / **Stage**.
-   A badge confirms: *staged for the next message*.
+   A badge above the composer confirms: *staged for the next message*.
 3. Send any message. The assistant answers with your text.
 
 Press <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>Enter</kbd> to stage, <kbd>Esc</kbd>

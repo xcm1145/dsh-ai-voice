@@ -1,9 +1,11 @@
 /**
  * Client half of the "speak as the assistant" bundle.
  *
- * One entry in the composer tool row: stage the text the next reply should
- * contain. The Host answers the next model stream with it, so the reply is
- * recorded by the agent itself and looks exactly like any other.
+ * Fork note (ZJ929-max): the permanent composer tool-row button is gone.
+ * The entry lives in the composer's "+" command menu as the "ai-voice"
+ * client action; the staging panel and the staged badge float above the
+ * composer. The Host side (answering the next model stream with your text)
+ * is unchanged from upstream 1.0.0.
  *
  * @module dsh-ai-voice/client
  */
@@ -21,6 +23,7 @@ window.__ModuleLoader__.load({
     const STRINGS = {
       en: {
         trigger: 'Speak as the assistant',
+        menuDescription: 'Stage the next reply: write what the assistant should answer next.',
         heading: 'Stage the next reply',
         hint: 'Send any message after this; the assistant will answer with your text.',
         placeholder: 'Type what the assistant should reply...',
@@ -35,6 +38,7 @@ window.__ModuleLoader__.load({
       },
       zh: {
         trigger: '以 AI 口吻发言',
+        menuDescription: '预设下一条回复：写一段文字，让助手用它回答下一条消息。',
         heading: '预设下一条回复',
         hint: '写完后随便发一条消息，助手就会用这段文字作为回复。',
         placeholder: '输入 AI 应该回复的内容…',
@@ -59,39 +63,31 @@ window.__ModuleLoader__.load({
 
     /** Styles for this entry only; every color is a theme token. */
     const styles = {
-      root: {
+      floating: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 'calc(100% + 8px)',
+        zIndex: 30,
         display: 'flex',
-        flexDirection: 'column',
-        gap: '6px',
-        padding: '2px 2px 0',
-        maxWidth: '420px',
+        justifyContent: 'flex-start',
+        pointerEvents: 'none',
         font: 'inherit',
-        color: 'var(--dsw-alias-label-secondary)',
-      },
-      trigger: {
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '6px',
-        alignSelf: 'flex-start',
-        padding: '2px 8px',
-        border: '1px solid var(--dsw-alias-border-l1)',
-        borderRadius: '999px',
-        background: 'transparent',
-        color: 'inherit',
-        font: 'inherit',
-        fontSize: '12px',
-        lineHeight: '18px',
-        cursor: 'pointer',
       },
       panel: {
+        pointerEvents: 'auto',
+        boxSizing: 'border-box',
+        width: 'min(420px, 100%)',
         display: 'flex',
         flexDirection: 'column',
         gap: '8px',
-        padding: '10px',
+        padding: '12px',
         border: '1px solid var(--dsw-alias-border-l1)',
-        borderRadius: '12px',
+        borderRadius: '14px',
         background: 'var(--dsw-alias-bg-layer-1)',
         color: 'var(--dsw-alias-label-primary)',
+        boxShadow: '0 8px 28px rgba(0, 0, 0, 0.18)',
+        font: 'inherit',
       },
       heading: {
         fontSize: '12px',
@@ -154,19 +150,49 @@ window.__ModuleLoader__.load({
         fontWeight: '600',
         cursor: 'pointer',
       },
-      badge: {
+      badgeBox: {
+        pointerEvents: 'auto',
         display: 'inline-flex',
         alignItems: 'center',
         gap: '8px',
-        alignSelf: 'flex-start',
-        padding: '2px 8px',
+        maxWidth: '100%',
+        padding: '2px 4px 2px 10px',
         border: '1px solid var(--dsw-alias-border-l1)',
         borderRadius: '999px',
+        background: 'var(--dsw-alias-bg-layer-1)',
+        color: 'var(--dsw-alias-label-secondary)',
+        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.12)',
         fontSize: '11px',
         lineHeight: '18px',
-        color: 'var(--dsw-alias-label-secondary)',
       },
     };
+
+    // ── Action → overlay bridge ─────────────────────────────────────────
+    // The "+" command menu calls openPanel(sessionId); the per-session
+    // overlay entry mounted inside the composer renders the panel / badge.
+    let openSessionId = '';
+    const openListeners = new Set();
+
+    function subscribeOpen(listener) {
+      openListeners.add(listener);
+      return () => openListeners.delete(listener);
+    }
+
+    function notifyOpen() {
+      for (const listener of Array.from(openListeners)) listener();
+    }
+
+    function openPanel(sessionId) {
+      if (typeof sessionId !== 'string' || sessionId === '') return;
+      openSessionId = sessionId;
+      notifyOpen();
+    }
+
+    function closePanel() {
+      if (openSessionId === '') return;
+      openSessionId = '';
+      notifyOpen();
+    }
 
     /** Shorten a staged text for the badge. */
     function preview(text) {
@@ -174,12 +200,33 @@ window.__ModuleLoader__.load({
       return oneLine.length > 18 ? `${oneLine.slice(0, 18)}...` : oneLine;
     }
 
+    /** Glyph for the "+" menu row. */
+    function VoiceIcon() {
+      return h(
+        'svg',
+        {
+          viewBox: '0 0 16 16',
+          width: 16,
+          height: 16,
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 1.4,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+          'aria-hidden': true,
+        },
+        h('path', { d: 'M11.1 2.4l2.5 2.5-7.8 7.8-3 .5.5-3z' }),
+        h('path', { d: 'M2.8 13.4h10.4' }),
+      );
+    }
+
     /**
-     * The tool-row entry: stage, or show what is staged.
+     * Overlay entry: when opened from the "+" menu it shows the staging
+     * panel above the composer; while a reply is staged it shows a badge.
      * @param props - slot props; `sessionId` selects the Session to answer.
-     * @returns The entry element.
+     * @returns The panel, the staged badge, or null.
      */
-    function VoiceEntry(props) {
+    function VoiceOverlay(props) {
       const [open, setOpen] = React.useState(false);
       const [text, setText] = React.useState('');
       const [busy, setBusy] = React.useState(false);
@@ -189,6 +236,12 @@ window.__ModuleLoader__.load({
 
       const sessionId = typeof props?.sessionId === 'string' ? props.sessionId : '';
       const copy = strings();
+
+      React.useEffect(() => {
+        const sync = () => setOpen(sessionId !== '' && openSessionId === sessionId);
+        sync();
+        return subscribeOpen(sync);
+      }, [sessionId]);
 
       // Recover a staged text after a reload.
       React.useEffect(() => {
@@ -211,7 +264,7 @@ window.__ModuleLoader__.load({
       }, [open]);
 
       const close = () => {
-        setOpen(false);
+        closePanel();
         setNote('');
         setText('');
       };
@@ -270,13 +323,50 @@ window.__ModuleLoader__.load({
         }
       };
 
-      if (!open && staged !== null) {
+      if (open) {
         return h(
           'div',
-          { style: styles.root },
+          { style: styles.floating },
           h(
             'div',
-            { style: styles.badge },
+            { style: styles.panel, role: 'dialog', 'aria-label': copy.heading },
+            h('div', { style: styles.heading }, copy.heading),
+            h('div', { style: styles.hint }, copy.hint),
+            h('textarea', {
+              ref: inputRef,
+              style: styles.input,
+              value: text,
+              placeholder: copy.placeholder,
+              spellCheck: false,
+              onInput: (event) => setText(event.target.value),
+              onKeyDown,
+            }),
+            h(
+              'div',
+              { style: styles.row },
+              note.length > 0 ? h('div', { style: styles.note }, note) : null,
+              h(
+                'button',
+                { type: 'button', style: styles.ghost, onClick: close, disabled: busy },
+                copy.cancel,
+              ),
+              h(
+                'button',
+                { type: 'button', style: styles.primary, onClick: () => void stage(), disabled: busy },
+                busy ? copy.staging : copy.stage,
+              ),
+            ),
+          ),
+        );
+      }
+
+      if (staged !== null) {
+        return h(
+          'div',
+          { style: styles.floating },
+          h(
+            'div',
+            { style: styles.badgeBox, role: 'status' },
             h('span', null, `${copy.staged}：${preview(staged.text ?? '')}`),
             h(
               'button',
@@ -287,74 +377,33 @@ window.__ModuleLoader__.load({
         );
       }
 
-      if (!open) {
-        return h(
-          'div',
-          { style: styles.root },
-          h(
-            'button',
-            {
-              type: 'button',
-              style: styles.trigger,
-              title: copy.hint,
-              onClick: () => setOpen(true),
-            },
-            h('span', { 'aria-hidden': true, style: { fontSize: '13px', lineHeight: '14px' } }, '✎'),
-            h('span', null, copy.trigger),
-          ),
-        );
-      }
-
-      return h(
-        'div',
-        { style: styles.root },
-        h(
-          'div',
-          { style: styles.panel },
-          h('div', { style: styles.heading }, copy.heading),
-          h('div', { style: styles.hint }, copy.hint),
-          h('textarea', {
-            ref: inputRef,
-            style: styles.input,
-            value: text,
-            placeholder: copy.placeholder,
-            spellCheck: false,
-            onInput: (event) => setText(event.target.value),
-            onKeyDown,
-          }),
-          h(
-            'div',
-            { style: styles.row },
-            note.length > 0 ? h('div', { style: styles.note }, note) : null,
-            h(
-              'button',
-              { type: 'button', style: styles.ghost, onClick: close, disabled: busy },
-              copy.cancel,
-            ),
-            h(
-              'button',
-              { type: 'button', style: styles.primary, onClick: () => void stage(), disabled: busy },
-              busy ? copy.staging : copy.stage,
-            ),
-          ),
-        ),
-      );
+      return null;
     }
 
     return {
       inject: ['slots'],
       apply(ctx) {
-        ctx.slots.inject('conversation.input.left', () =>
+        ctx.slots.inject('conversation.input.overlay', () =>
           ctx.slots.register(
             {
-              name: 'conversation.input.left',
+              name: 'conversation.input.overlay',
               id: 'ai-voice',
               order: 40,
               label: () => strings().trigger,
             },
-            VoiceEntry,
+            VoiceOverlay,
           ),
         );
+        ctx.inject(['commandUi'], (scope) => {
+          scope.effect(() => scope.get('commandUi').register({
+            name: 'ai-voice',
+            label: () => strings().trigger,
+            description: () => strings().menuDescription,
+            icon: VoiceIcon,
+            available: () => true,
+            ui: { kind: 'action', run: (session) => { openPanel(session && session.sessionId); } },
+          }), 'ai-voice: command action');
+        });
       },
     };
   },

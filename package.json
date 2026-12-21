@@ -1,10 +1,13 @@
 {
   "name": "dsh-ai-voice",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "Stage the assistant's next reply: it answers with your text as an ordinary native AI message.",
   "license": "MIT",
   "author": "xcm1145",
+  "contributors": [
+    "ZJ929-max"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/xcm1145/dsh-ai-voice.git"
