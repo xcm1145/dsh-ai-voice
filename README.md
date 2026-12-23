@@ -6,11 +6,6 @@ A [DeepSeek Harness](https://github.com/deepseek-ai) (DSH) plugin that lets you
 你预设一段文字，随便发一条消息，助手就用你写的内容作为回复——它是一条真正的
 assistant 消息，样式、操作栏、历史记录和模型认知都和正常回复没有任何区别。
 
-> **Fork note.** This copy is maintained by ZJ929-max from upstream
-> [`xcm1145/dsh-ai-voice`](https://github.com/xcm1145/dsh-ai-voice). Starting with
-> 1.1.0 the entry is no longer a permanent button in the composer tool row; it
-> lives in the composer's native **+** command menu.
-
 ## Why it is built this way
 
 The reply is not injected into the log and it is not painted as a fake bubble.
