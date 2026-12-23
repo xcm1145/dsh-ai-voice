@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- Removed the permanent **Speak as the assistant** button from the composer tool row.
+- The entry now lives in the composer's native **+** command menu as the `ai-voice` action.
+- The staging panel and the staged-for-next-message badge float above the composer. The host route, 10-minute expiry and one-shot reply replacement are unchanged.
+
 ## 1.0.0
 
 First release.

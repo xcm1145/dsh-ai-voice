@@ -35,9 +35,9 @@ Or in the Web UI: **Plugins** → **Add plugin** → the repository spec.
 
 ## Use
 
-1. In the composer tool row, click **以 AI 口吻发言** / **Speak as the assistant**.
+1. Open the composer's **+** menu and choose **以 AI 口吻发言** / **Speak as the assistant**.
 2. Type the reply the assistant should give, then **预设** / **Stage**.
-   A badge confirms: *staged for the next message*.
+   A badge above the composer confirms: *staged for the next message*.
 3. Send any message. The assistant answers with your text.
 
 Press <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>Enter</kbd> to stage, <kbd>Esc</kbd>
